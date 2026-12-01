@@ -38,6 +38,9 @@ from aidial_model_provider.openai.utils.parsers import (
     parse_body,
     responses_parser,
 )
+from aidial_model_provider.openai.utils.passthrough import (
+    get_passthrough_headers,
+)
 from aidial_model_provider.openai.utils.request import get_request_app_config
 from aidial_model_provider.openai.utils.sse_stream import chunk_sse_events
 from aidial_model_provider.openai.utils.streaming import add_sse_bytes_heartbeat
@@ -48,10 +51,6 @@ from aidial_model_provider.openai.utils.validation import RequestValue
 from aidial_model_provider.utils.log_config import logger
 
 _PATH = "/responses"
-
-# The upstream body is relayed decoded - the SSE framing has to be legible to
-# re-chunk it - so the upstream's content framing no longer describes it.
-_DROPPED_HEADERS = ("content-length", "content-encoding")
 
 
 def _to_text(content: bytes) -> str:
@@ -181,11 +180,7 @@ class _ResponsesContext:
         )
 
         app_config = get_request_app_config(self.request)
-        headers = {
-            k: v
-            for k, v in response.headers.items()
-            if k not in _DROPPED_HEADERS
-        }
+        headers = get_passthrough_headers(response)
         if response.status_code == HTTPStatus.OK:
             headers |= dial_caching_headers or {}
 

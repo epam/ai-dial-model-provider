@@ -17,6 +17,7 @@ from aidial_model_provider.openai.apis.openai import mount_openai_api
 from aidial_model_provider.openai.configuration.app_config import (
     ApplicationConfig,
 )
+from aidial_model_provider.openai.decisions import mount_decisions_api
 from aidial_model_provider.openai.exceptions.handlers import (
     adapter_exception_handler,
     fastapi_exception_handler,
@@ -66,6 +67,7 @@ def create_app(app_config: ApplicationConfig | None = None) -> FastAPI:
     set_app_config(app, app_config or ApplicationConfig.from_env())
 
     mount_openai_api(app, path="/openai")
+    mount_decisions_api(app, path="/openai")
     mount_anthropic_api(app, get_anthropic_client, path="/anthropic")
     mount_translator(app, _get_dial_client, path="/openaiChatCompletions")
 
