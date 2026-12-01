@@ -70,6 +70,7 @@ def _get_deployment_configuration(deployment_type: D) -> type[BaseModel] | None:
             | D.GPT_GENERIC
             | D.VLLM_CHAT_COMPLETIONS_API
             | D.QWEN3_ASR_VLLM_CHAT_COMPLETIONS_API
+            | D.DECISIONS_API
         ):
             return None
 
