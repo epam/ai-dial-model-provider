@@ -108,7 +108,7 @@ _DEPLOYMENTS: list[DeploymentSpec] = [
 ]
 
 if spec := DeploymentSpec.compat_foundry(
-    "claude-sonnet-4-520250929", D.CLAUDE_4_5_SONNET
+    "claude-sonnet-5-5", D.CLAUDE_5_5_SONNET
 ):
     _DEPLOYMENTS.append(spec)
 
