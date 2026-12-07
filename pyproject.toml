@@ -52,7 +52,7 @@ aidial-adapter-anthropic = { version = "0.23.0", extras = ["bedrock"] }
 numpy = "2.3.3"           # openai 2.3.3 / vertexai, bedrock 2.0.0
 boto3 = "1.43.74"         # openai 1.43.74 / bedrock 1.43.56
 azure-identity = "1.25.1" # vertexai 1.25.1 / openai 1.16.1
-aidial-client = "0.16.1"  # openai 0.16.1 / bedrock ^0.14.0 — ranges disjoint
+aidial-client = "0.20.0"  # openai 0.20.0 / bedrock ^0.20.0
 # bedrock pins botocore 1.43.56 explicitly; boto3 pulls a matching one, so it
 # is left transitive here rather than pinned against its own boto3.
 
