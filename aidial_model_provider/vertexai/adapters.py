@@ -44,6 +44,7 @@ async def get_chat_completion_model(
     api_key: str,
     upstream_config: UpstreamConfig,
     deployment: AdapterChatCompletionDeployment,
+    labels: dict[str, str],
 ) -> ChatCompletionAdapter:
     storage = create_file_storage(api_key)
 
@@ -74,6 +75,7 @@ async def get_chat_completion_model(
                 storage,
                 deployment.clone(deployment.reference_deployment_id),
                 config=upstream_config,
+                labels=labels,
             )
         case (
             D.CLAUDE_3_5_SONNET_V2
@@ -101,6 +103,7 @@ async def get_chat_completion_model(
                 storage,
                 deployment.clone(deployment.reference_deployment_id),
                 config=upstream_config,
+                labels=labels,
             )
         case (
             D.IMAGEN_005
@@ -133,12 +136,14 @@ async def get_chat_completion_model(
                 storage,
                 deployment.clone(deployment.reference_deployment_id),
                 config=upstream_config,
+                labels=labels,
             )
         case D.MISTRAL_MEDIUM_3 | D.MISTRAL_SMALL | D.MISTRAL_CODESTRAL_2:
             return await MistralChatCompletionAdapter.create(
                 storage,
                 deployment.clone(deployment.reference_deployment_id),
                 config=upstream_config,
+                labels=labels,
             )
         case _:
             assert_never(deployment.reference_deployment_id)
