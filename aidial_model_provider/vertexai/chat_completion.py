@@ -56,6 +56,7 @@ from aidial_model_provider.vertexai.utils.adapter_deployments import (
     AdapterChatCompletionDeployment,
     resolve_upstream_deployment_id_from_request,
 )
+from aidial_model_provider.vertexai.utils.gcp_labels import resolve_labels
 from aidial_model_provider.vertexai.utils.not_implemented import is_implemented
 
 
@@ -68,18 +69,28 @@ class VertexAIChatCompletion(ChatCompletion):
         )
 
     async def _get_model(
-        self, request: FromRequestDeploymentMixin
+        self, request: FromRequestDeploymentMixin, *, labeled: bool
     ) -> ChatCompletionAdapter:
+        deployment = self._get_deployment(request)
+        upstream_config = parse_upstream_config(request.original_request)
+        labels = (
+            await resolve_labels(
+                request.api_key, deployment.upstream_deployment_id
+            )
+            if labeled and upstream_config.supports_labels()
+            else {}
+        )
         return await get_chat_completion_model(
             api_key=request.api_key,
-            deployment=self._get_deployment(request),
-            upstream_config=parse_upstream_config(request.original_request),
+            deployment=deployment,
+            upstream_config=upstream_config,
+            labels=labels,
         )
 
     @override
     @dial_exception_decorator
     async def configuration(self, request: ConfigurationRequest):
-        model = await self._get_model(request)
+        model = await self._get_model(request, labeled=False)
         if (
             not is_implemented(model.configuration)
             or (cls := await model.configuration()) is None
@@ -100,7 +111,8 @@ class VertexAIChatCompletion(ChatCompletion):
         max_prompt_tokens = params.max_prompt_tokens
         params.max_prompt_tokens = None
 
-        model = await self._get_model(request)
+        # Only the generation is billed, so only it carries the GCP labels
+        model = await self._get_model(request, labeled=True)
         tools = ToolsConfig.from_request(request)
         static_tools = StaticToolsConfig.from_request(request)
         prompt = await model.parse_prompt(params, tools, static_tools, request)
@@ -165,7 +177,7 @@ class VertexAIChatCompletion(ChatCompletion):
     @override
     @dial_exception_decorator
     async def tokenize(self, request: TokenizeRequest) -> TokenizeResponse:
-        model = await self._get_model(request)
+        model = await self._get_model(request, labeled=False)
 
         if not is_implemented(
             model.count_completion_tokens
@@ -221,7 +233,7 @@ class VertexAIChatCompletion(ChatCompletion):
     async def truncate_prompt(
         self, request: TruncatePromptRequest
     ) -> TruncatePromptResponse:
-        model = await self._get_model(request)
+        model = await self._get_model(request, labeled=False)
 
         if not is_implemented(model.truncate_prompt):
             raise ResourceNotFoundError("The endpoint is not implemented")

@@ -17,6 +17,7 @@ from aidial_model_provider.vertexai.chat_completion import (
 from aidial_model_provider.vertexai.clients import (
     check_default_config,
     get_anthropic_vertex_client,
+    get_dial_client_pool,
     get_genai_client,
     get_httpx_client,
     get_mistral_gcp_client,
@@ -45,6 +46,7 @@ async def lifespan(_: DIALApp):
     await get_genai_client.clear()
     await get_anthropic_vertex_client.clear()
     await get_mistral_gcp_client.clear()
+    await get_dial_client_pool.clear()
     await close_azure_credential()
 
 

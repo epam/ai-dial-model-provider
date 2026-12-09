@@ -99,6 +99,7 @@ async def _parse(
         ),
         client=client,
         headers={},
+        labels={},
     )
     prompt = await adapter.parse_prompt(
         ModelParameters.create(request),
