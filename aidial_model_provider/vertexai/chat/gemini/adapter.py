@@ -173,6 +173,7 @@ class GeminiGenAIChatCompletionAdapter(
     deployment: AdapterDeployment[GeminiDeployment]
     client: GenAIClient
     headers: dict[str, str]
+    labels: dict[str, str]
 
     def __init__(
         self,
@@ -180,11 +181,13 @@ class GeminiGenAIChatCompletionAdapter(
         deployment: AdapterDeployment[GeminiDeployment],
         client: GenAIClient,
         headers: dict[str, str],
+        labels: dict[str, str],
     ):
         self.file_storage = file_storage
         self.deployment = deployment
         self.client = client
         self.headers = headers
+        self.labels = labels
 
     @property
     def supports_thinking(self) -> bool:
@@ -231,10 +234,11 @@ class GeminiGenAIChatCompletionAdapter(
         file_storage: FileStorage | None,
         deployment: AdapterDeployment[GeminiDeployment],
         config: UpstreamConfig,
+        labels: dict[str, str],
     ) -> "GeminiGenAIChatCompletionAdapter":
         client = await config.get_genai_client()
         headers = config.get_headers()
-        return cls(file_storage, deployment, client, headers)
+        return cls(file_storage, deployment, client, headers, labels)
 
     @property
     def model_id(self) -> str:
@@ -293,6 +297,7 @@ class GeminiGenAIChatCompletionAdapter(
             image_config=image_config,
             safety_settings=safety_settings,
             headers=self.headers,
+            labels=self.labels,
         )
 
     def _get_token_count_config(
