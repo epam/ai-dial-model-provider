@@ -66,6 +66,7 @@ The process itself reads one more:
 
 |Variable|Default|Description|
 |---|---|---|
+|DIAL_URL||**Required.** URL of the DIAL Core instance that calls the model provider, e.g. `http://core:8080`. The adapters use it to reach the DIAL file storage for attachments and to fetch the user info for session tags and GCP labels. The DIAL adapter also uses it to tell a local upstream from a remote one|
 |TIMEOUT_KEEP_ALIVE|70|How long in seconds the server keeps an idle HTTP keep-alive connection open before closing it. Must be greater than the caller's pooled-connection timeout — see [Keep-alive timeout](#keep-alive-timeout)|
 
 ### Keep-alive timeout
