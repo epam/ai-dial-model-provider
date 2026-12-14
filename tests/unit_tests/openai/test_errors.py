@@ -1,3 +1,4 @@
+import gzip
 import json
 from collections.abc import AsyncIterable, AsyncIterator, Callable
 from typing import Any
@@ -674,6 +675,42 @@ async def test_content_length_of_response_error(test_app: httpx.AsyncClient):
     assert response.text == expected_response
     assert response.headers["content-length"] == expected_content_length
     assert upstream_response_content_length != expected_content_length
+
+
+@respx.mock
+async def test_content_length_of_gzipped_text_response_error(
+    test_app: httpx.AsyncClient,
+):
+    # A non-JSON body is relayed as is, but decoded:
+    # the upstream's Content-Length counts the compressed bytes.
+    upstream_response = "Bad request" * 20
+    gzipped = gzip.compress(upstream_response.encode())
+
+    respx.post(
+        "http://localhost:5001/openai/deployments/gpt-4/chat/completions?api-version=2023-03-15-preview"
+    ).respond(
+        status_code=400,
+        stream=httpx.ByteStream(gzipped),
+        headers={
+            "Content-Type": "text/plain",
+            "Content-Length": str(len(gzipped)),
+            "Content-Encoding": "gzip",
+        },
+    )
+
+    response = await test_app.post(
+        "/openai/deployments/gpt-4/chat/completions?api-version=2023-03-15-preview",
+        json={"messages": [{"role": "user", "content": "Test content"}]},
+        headers={
+            "X-UPSTREAM-KEY": "TEST_API_KEY",
+            "X-UPSTREAM-ENDPOINT": "http://localhost:5001/openai/deployments/gpt-4/chat/completions",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.text == upstream_response
+    assert "content-encoding" not in response.headers
+    assert response.headers["content-length"] == str(len(upstream_response))
 
 
 @respx.mock

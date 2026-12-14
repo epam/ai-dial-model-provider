@@ -1,5 +1,6 @@
 import contextlib
 
+from aidial_sdk import strip_stale_content_headers
 from aidial_sdk.exceptions import HTTPException as DialException
 from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError
 
@@ -20,14 +21,7 @@ def convert_openai_exception(e: Exception) -> AdapterException | None:
             r = e.response
             httpx_headers = r.headers
 
-            # httpx library (used by openai) automatically sets
-            # "Accept-Encoding:gzip,deflate" header in requests to the upstream.
-            # Therefore, we may receive from the upstream gzip-encoded
-            # response along with "Content-Encoding:gzip" header.
-            # We either need to encode the response, or
-            # remove the "Content-Encoding" header.
-            if "Content-Encoding" in httpx_headers:
-                del httpx_headers["Content-Encoding"]
+            strip_stale_content_headers(httpx_headers)
 
             return parse_adapter_exception(
                 status_code=r.status_code,
