@@ -2,6 +2,7 @@ import gc
 import logging
 from contextlib import asynccontextmanager
 
+from aidial_sdk import NonForwardableHeadersMiddleware
 from aidial_sdk.application import PathFilter
 from aidial_sdk.telemetry.init import init_telemetry as sdk_init_telemetry
 from aidial_sdk.telemetry.types import TelemetryConfig
@@ -36,6 +37,8 @@ async def health() -> dict[str, str]:
 
 
 app = FastAPI(title="DIAL model adapter", lifespan=lifespan)
+
+app.add_middleware(NonForwardableHeadersMiddleware)
 
 sdk_init_telemetry(app, TelemetryConfig())
 configure_loggers()

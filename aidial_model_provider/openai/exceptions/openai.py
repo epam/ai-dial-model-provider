@@ -1,5 +1,6 @@
 import contextlib
 
+from aidial_sdk import strip_stale_content_headers
 from aidial_sdk.exceptions import HTTPException as DialException
 from openai import APIConnectionError, APIError, APIStatusError, APITimeoutError
 
@@ -26,8 +27,8 @@ def convert_openai_exception(e: Exception) -> AdapterException | None:
             # response along with "Content-Encoding:gzip" header.
             # We either need to encode the response, or
             # remove the "Content-Encoding" header.
-            if "Content-Encoding" in httpx_headers:
-                del httpx_headers["Content-Encoding"]
+            # The "Content-Length" of the encoded body is stale as well.
+            strip_stale_content_headers(httpx_headers)
 
             return parse_adapter_exception(
                 status_code=r.status_code,
