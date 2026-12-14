@@ -21,13 +21,6 @@ def convert_openai_exception(e: Exception) -> AdapterException | None:
             r = e.response
             httpx_headers = r.headers
 
-            # httpx library (used by openai) automatically sets
-            # "Accept-Encoding:gzip,deflate" header in requests to the upstream.
-            # Therefore, we may receive from the upstream gzip-encoded
-            # response along with "Content-Encoding:gzip" header.
-            # We either need to encode the response, or
-            # remove the "Content-Encoding" header.
-            # The "Content-Length" of the encoded body is stale as well.
             strip_stale_content_headers(httpx_headers)
 
             return parse_adapter_exception(
