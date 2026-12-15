@@ -1,8 +1,10 @@
+import os
 from collections.abc import Mapping
 from enum import StrEnum
 from http import HTTPStatus
+from typing import Literal, assert_never, get_args
 
-from aidial_sdk.exceptions import HTTPException
+from aidial_sdk.exceptions import HTTPException, InternalServerError
 from pydantic import BaseModel, ValidationError
 
 _UPSTREAM_EXTRA_DATA_HEADER = "X-UPSTREAM-EXTRA-DATA"
@@ -10,6 +12,10 @@ _UPSTREAM_EXTRA_DATA_HEADER = "X-UPSTREAM-EXTRA-DATA"
 
 class UpstreamVendor(StrEnum):
     ALIBABA_CLOUD = "alibaba-cloud"
+    AWS = "aws"
+
+
+AWSEndpoint = Literal["bedrock-runtime", "bedrock-mantle"]
 
 
 class UpstreamExtraData(BaseModel):
@@ -21,6 +27,11 @@ class UpstreamExtraData(BaseModel):
     headers_to_proxy: list[str] = []
 
     vendor: UpstreamVendor | None = None
+
+    # Used to build the upstream endpoint of the `aws` vendor,
+    # when the endpoint isn't configured explicitly.
+    region: str | None = None
+    endpoint: AWSEndpoint | None = None
 
     aws_access_key_id: str | None = None
     aws_secret_access_key: str | None = None
@@ -60,3 +71,46 @@ def get_upstream_extra_headers(
             result[header_name] = header_value
 
     return result
+
+
+def _get_aws_region(extra_data: UpstreamExtraData) -> str:
+    if region := extra_data.region or os.getenv("AWS_DEFAULT_REGION"):
+        return region
+    raise InternalServerError(
+        "AWS region is not configured: set 'region' in the upstream "
+        "extra_data or AWS_DEFAULT_REGION env variable."
+    )
+
+
+def _get_aws_endpoint(extra_data: UpstreamExtraData) -> AWSEndpoint:
+    if extra_data.endpoint is not None:
+        return extra_data.endpoint
+
+    endpoint = os.getenv("AWS_DEFAULT_ENDPOINT", "bedrock-runtime")
+    allowed = get_args(AWSEndpoint)
+    if endpoint not in allowed:
+        raise InternalServerError(
+            f"AWS_DEFAULT_ENDPOINT env variable must be one of: {allowed}"
+        )
+    return endpoint  # type: ignore[return-value]
+
+
+def get_aws_upstream_endpoint(
+    request_headers: Mapping[str, str], api: str
+) -> str | None:
+    """
+    Builds the upstream endpoint of the given API (e.g. `chat/completions`)
+    for the upstreams configured with the `aws` vendor.
+    """
+    extra_data = get_upstream_extra_data(request_headers)
+    if extra_data.vendor != UpstreamVendor.AWS:
+        return None
+
+    region = _get_aws_region(extra_data)
+    match endpoint := _get_aws_endpoint(extra_data):
+        case "bedrock-runtime":
+            return f"https://bedrock-runtime.{region}.amazonaws.com/openai/v1/{api}"
+        case "bedrock-mantle":
+            return f"https://bedrock-mantle.{region}.api.aws/v1/{api}"
+        case _:
+            assert_never(endpoint)

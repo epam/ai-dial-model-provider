@@ -301,7 +301,19 @@ def test_get_vendor_rejects_unknown_upstream_vendor(deployment: str):
     assert exc_info.value.status_code == 502
     assert exc_info.value.message == (
         "Invalid X-UPSTREAM-EXTRA-DATA header: "
-        "'vendor' - Input should be 'alibaba-cloud'"
+        "'vendor' - Input should be 'alibaba-cloud' or 'aws'"
+    )
+
+
+def test_get_vendor_aws_from_upstream_extra_data(deployment: str):
+    cfg = ApplicationConfig()
+    assert (
+        cfg.get_vendor(
+            deployment,
+            OpenAIEndpoint(openai_base_url="https://api.openai.com/v1"),
+            {"X-UPSTREAM-EXTRA-DATA": '{"vendor": "aws"}'},
+        )
+        == Vendor.AWS
     )
 
 

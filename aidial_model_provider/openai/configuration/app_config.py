@@ -113,6 +113,8 @@ class ApplicationConfig(ExtraForbidModel):
         match get_upstream_extra_data(request_headers).vendor:
             case UpstreamVendor.ALIBABA_CLOUD:
                 return Vendor.ALIBABA
+            case UpstreamVendor.AWS:
+                return Vendor.AWS
             case None:
                 pass
             case _ as unhandled:

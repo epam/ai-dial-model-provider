@@ -78,7 +78,7 @@ async def _get_cache_headers(
 
 async def decisions_create(request: FastAPIRequest) -> FastAPIResponse:
     request_body = await parse_body(request)
-    upstream_endpoint = get_upstream_endpoint(request.headers)
+    upstream_endpoint = get_upstream_endpoint(request.headers, "decisions")
     upstream_extra_headers = get_upstream_extra_headers(request.headers)
 
     endpoint = decisions_parser.parse(upstream_endpoint)

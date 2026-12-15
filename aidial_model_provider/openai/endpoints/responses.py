@@ -133,7 +133,7 @@ class _ResponsesContext:
         cls, request: FastAPIRequest, *, model: str | None = None
     ) -> Self:
         headers = request.headers
-        upstream_endpoint = get_upstream_endpoint(headers)
+        upstream_endpoint = get_upstream_endpoint(headers, "responses")
         upstream_extra_headers = get_upstream_extra_headers(headers)
         query_params = dict(request.query_params)
         app_config = get_request_app_config(request)
