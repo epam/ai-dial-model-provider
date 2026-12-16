@@ -56,7 +56,8 @@ async def test_dalle3_configuration_endpoint(
     if upstream_endpoint is None:
         assert response.status_code == 500
         assert response.json()["error"]["message"] == (
-            "X-UPSTREAM-ENDPOINT header is missing in the request."
+            "X-UPSTREAM-ENDPOINT header is missing in the request and the "
+            "upstream endpoint can't be built from the upstream extra_data."
         )
     else:
         assert response.status_code == 200

@@ -46,7 +46,7 @@ async def embedding(deployment_id: DeploymentId, request: Request):
     )
     upstream_extra_headers = get_upstream_extra_headers(request.headers)
     api_version = get_api_version(request)
-    upstream_endpoint = get_upstream_endpoint(request.headers)
+    upstream_endpoint = get_upstream_endpoint(request.headers, "embeddings")
     vllm_api_type = select_vllm_api_type(deployment_id, upstream_endpoint)
 
     if (

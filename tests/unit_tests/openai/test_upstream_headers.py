@@ -5,6 +5,7 @@ from aidial_sdk.exceptions import HTTPException as DialException
 
 from aidial_model_provider.openai.dial_api.request import get_upstream_endpoint
 from aidial_model_provider.openai.utils.upstream_headers import (
+    Endpoint,
     get_upstream_extra_headers,
 )
 
@@ -44,7 +45,7 @@ def _aws_headers(**extra_data: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize(
-    "extra_data, env, api, expected",
+    "extra_data, env, endpoint, expected",
     [
         (
             {},
@@ -76,14 +77,16 @@ def test_get_upstream_endpoint_aws(
     monkeypatch: pytest.MonkeyPatch,
     extra_data: dict[str, str],
     env: dict[str, str],
-    api: str,
+    endpoint: Endpoint,
     expected: str,
 ):
     monkeypatch.delenv("AWS_DEFAULT_ENDPOINT", raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
 
-    assert get_upstream_endpoint(_aws_headers(**extra_data), api) == expected
+    assert (
+        get_upstream_endpoint(_aws_headers(**extra_data), endpoint) == expected
+    )
 
 
 def test_get_upstream_endpoint_explicit_header_wins(
@@ -95,7 +98,10 @@ def test_get_upstream_endpoint_explicit_header_wins(
         "X-UPSTREAM-ENDPOINT": "https://bedrock-runtime.eu-west-1.amazonaws.com/openai/v1/chat/completions",
     }
 
-    assert get_upstream_endpoint(headers) == headers["X-UPSTREAM-ENDPOINT"]
+    assert (
+        get_upstream_endpoint(headers, "chat/completions")
+        == headers["X-UPSTREAM-ENDPOINT"]
+    )
 
 
 def test_get_upstream_endpoint_aws_without_region(
@@ -104,7 +110,7 @@ def test_get_upstream_endpoint_aws_without_region(
     monkeypatch.delenv("AWS_DEFAULT_REGION", raising=False)
 
     with pytest.raises(DialException) as exc:
-        get_upstream_endpoint(_aws_headers())
+        get_upstream_endpoint(_aws_headers(), "chat/completions")
 
     assert exc.value.status_code == 500
     assert "AWS region is not configured" in exc.value.message
@@ -117,7 +123,7 @@ def test_get_upstream_endpoint_aws_invalid_env_endpoint(
     monkeypatch.setenv("AWS_DEFAULT_ENDPOINT", "foobar")
 
     with pytest.raises(DialException) as exc:
-        get_upstream_endpoint(_aws_headers())
+        get_upstream_endpoint(_aws_headers(), "chat/completions")
 
     assert exc.value.status_code == 500
     assert "AWS_DEFAULT_ENDPOINT" in exc.value.message
@@ -125,16 +131,30 @@ def test_get_upstream_endpoint_aws_invalid_env_endpoint(
 
 def test_get_upstream_endpoint_aws_invalid_extra_data_endpoint():
     with pytest.raises(DialException) as exc:
-        get_upstream_endpoint(_aws_headers(endpoint="foobar"))
+        get_upstream_endpoint(
+            _aws_headers(endpoint="foobar"), "chat/completions"
+        )
 
     assert exc.value.status_code == 502
 
 
 def test_get_upstream_endpoint_missing_without_aws_vendor():
     with pytest.raises(DialException) as exc:
-        get_upstream_endpoint({})
+        get_upstream_endpoint({}, "chat/completions")
 
     assert (
         exc.value.message
-        == "X-UPSTREAM-ENDPOINT header is missing in the request."
+        == "X-UPSTREAM-ENDPOINT header is missing in the request and the "
+        "upstream endpoint can't be built from the upstream extra_data."
     )
+
+
+def test_get_upstream_endpoint_skips_aws_for_non_openai_api(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+
+    with pytest.raises(DialException) as exc:
+        get_upstream_endpoint(_aws_headers(), None)
+
+    assert exc.value.status_code == 500
