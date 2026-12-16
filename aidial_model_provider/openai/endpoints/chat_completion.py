@@ -113,7 +113,9 @@ async def call_chat_completion(
     # Replacing it with the deployment id coming from the adapter endpoint.
     request_body["model"] = deployment_id
 
-    upstream_endpoint = get_upstream_endpoint(request_headers)
+    upstream_endpoint = get_upstream_endpoint(
+        request_headers, "chat/completions"
+    )
     file_storage = create_file_storage(request_headers)
 
     deployment = app_config.get_chat_completion_deployment_type(

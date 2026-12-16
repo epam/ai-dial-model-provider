@@ -16,7 +16,7 @@ async def get_anthropic_client(
     request: fastapi.Request,
 ) -> AsyncAnthropic:
     headers = request.headers
-    upstream_endpoint = get_upstream_endpoint(headers)
+    upstream_endpoint = get_upstream_endpoint(headers, None)
 
     endpoint = anthropic_messages_parser.try_parse(upstream_endpoint)
     if endpoint is None:

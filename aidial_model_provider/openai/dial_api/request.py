@@ -8,6 +8,10 @@ from aidial_sdk.exceptions import (
 from fastapi import Depends, Header, Request
 from pydantic import BaseModel
 
+from aidial_model_provider.openai.utils.upstream_headers import (
+    Endpoint,
+    get_aws_upstream_endpoint,
+)
 from aidial_model_provider.openai.utils.validation import RequestValue
 from aidial_model_provider.utils.log_config import logger
 
@@ -90,10 +94,19 @@ def _get_dial_deployment_id(request_headers: Mapping[str, str]) -> str:
     return deployment_id
 
 
-def get_upstream_endpoint(request_headers: Mapping[str, str]) -> str:
+def get_upstream_endpoint(
+    request_headers: Mapping[str, str], endpoint: Endpoint | None
+) -> str:
     name = "X-UPSTREAM-ENDPOINT"
-    if (endpoint := request_headers.get(name)) is None:
-        raise InternalServerError(f"{name} header is missing in the request.")
+    upstream_endpoint = request_headers.get(name)
+    if upstream_endpoint is None and endpoint is not None:
+        upstream_endpoint = get_aws_upstream_endpoint(request_headers, endpoint)
 
-    logger.debug(f"upstream endpoint: {endpoint}")
-    return endpoint
+    if upstream_endpoint is None:
+        raise InternalServerError(
+            f"{name} header is missing in the request and the upstream "
+            "endpoint can't be built from the upstream extra_data."
+        )
+
+    logger.debug(f"upstream endpoint: {upstream_endpoint}")
+    return upstream_endpoint

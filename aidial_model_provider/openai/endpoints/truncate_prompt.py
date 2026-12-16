@@ -125,7 +125,9 @@ async def truncate_prompt(
     )
 
     app_config = get_request_app_config(request)
-    upstream_endpoint = get_upstream_endpoint(request.headers)
+    upstream_endpoint = get_upstream_endpoint(
+        request.headers, "chat/completions"
+    )
     deployment = app_config.get_chat_completion_deployment_type(
         deployment_id, upstream_endpoint
     )
