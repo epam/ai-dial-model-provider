@@ -45,6 +45,8 @@ RUN apk upgrade --no-cache musl musl-utils zlib
 # CVE-2026-119079
 RUN apk upgrade --no-cache krb5-libs
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
+# fix CVE-2026-119586
+RUN apk upgrade --no-cache sqlite-libs
 # fix CVE-2026-59890 and GHSA-xmj3-9gf7-h52w, and CVE-2026-23949 and
 # CVE-2026-24049 in the copies of jaraco.context and wheel that setuptools
 # vendors -- a top-level `pip install wheel` does not reach those.
