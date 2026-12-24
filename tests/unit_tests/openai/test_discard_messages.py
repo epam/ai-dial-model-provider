@@ -170,7 +170,7 @@ async def test_discarded_messages_without_error(
     max_prompt_tokens: int,
     response: tuple[list[dict], DiscardedMessages],
 ):
-    tokenizer = Tokenizer(model="gpt-4")
+    tokenizer = Tokenizer(model="gpt-4", deployment_id="gpt-4")
     (
         truncated_messages,
         discarded_messages,
@@ -189,7 +189,7 @@ async def test_discarded_messages_with_error(
     max_prompt_tokens: int,
     error_message: str,
 ):
-    tokenizer = Tokenizer(model="gpt-4")
+    tokenizer = Tokenizer(model="gpt-4", deployment_id="gpt-4")
 
     with pytest.raises(DialException) as e_info:
         await plain_text_truncate_prompt(

@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from openai.types.chat.chat_completion_chunk import ChatCompletionChunk
 
 from aidial_model_provider.openai.exceptions.handlers import (
+    get_log_level,
     to_adapter_exception,
 )
 from aidial_model_provider.openai.utils.adapter_exception import (
@@ -383,9 +384,11 @@ async def reify_exceptions(
     except Exception as e:
         adapter_exception = to_adapter_exception(e)
 
-        logger.exception(
+        logger.log(
+            get_log_level(adapter_exception),
             f"Caught exception while streaming: {type(e).__module__}.{type(e).__name__}. "
-            f"Converted to the adapter exception: {adapter_exception!r}"
+            f"Converted to the adapter exception: {adapter_exception!r}",
+            exc_info=e,
         )
 
         yield adapter_exception

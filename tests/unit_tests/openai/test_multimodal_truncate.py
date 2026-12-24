@@ -18,7 +18,11 @@ from aidial_model_provider.openai.utils.truncate_messages import (
 )
 from aidial_model_provider.openai.utils.validation import RequestValue
 
-tokenizer = Tokenizer(model="gpt-4o", image_tokenizer=GPT4O_IMAGE_TOKENIZER)
+tokenizer = Tokenizer(
+    model="gpt-4o",
+    deployment_id="gpt-4o",
+    image_tokenizer=GPT4O_IMAGE_TOKENIZER,
+)
 
 
 async def test_multimodal_truncate_with_system_and_last_user_error():
